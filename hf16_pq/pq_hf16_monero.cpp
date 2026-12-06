@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <cstring>
 #include <sodium.h>
+#include <secp256k1.h>
 
 extern "C"
 {
@@ -549,6 +550,50 @@ bool equation_8f_1_spend_key(
 }
 
 bool equation_8f_2_view_key(
+  const LegacyScalar& sk_view,
+  const LegacyScalar& sk_spend
+)
+{
+  const LegacyScalar derived = legacy_hash_to_scalar(sk_spend.bytes.data(), 32);
+  return legacy_scalar_equal(sk_view, derived);
+}
+
+bool equation_8g_1_spend_key(
+  const LegacyScalar& sk_spend,
+  const LegacySeedDerived& seed_derived_bytes
+)
+{
+  if (seed_derived_bytes.bytes.size() != 64)
+  {
+    return false;
+  }
+  const std::uint8_t* k_par = seed_derived_bytes.bytes.data();
+  const std::uint8_t* c_par = seed_derived_bytes.bytes.data() + 32;
+  secp256k1_context* context = secp256k1_context_create(SECP256K1_CONTEXT_NONE);
+  secp256k1_pubkey parent_public = {};
+  if (!secp256k1_ec_pubkey_create(context, &parent_public, k_par))
+  {
+    secp256k1_context_destroy(context);
+    return false;
+  }
+  std::array<std::uint8_t, 37> message = {};
+  std::size_t compressed_size = 33;
+  secp256k1_ec_pubkey_serialize(context, message.data(), &compressed_size, &parent_public, SECP256K1_EC_COMPRESSED);
+  std::array<std::uint8_t, 64> mac = {};
+  crypto_auth_hmacsha512(mac.data(), message.data(), 37, c_par);
+  std::array<std::uint8_t, 32> k = {};
+  std::memcpy(k.data(), k_par, 32);
+  if (!secp256k1_ec_seckey_tweak_add(context, k.data(), mac.data()))
+  {
+    secp256k1_context_destroy(context);
+    return false;
+  }
+  secp256k1_context_destroy(context);
+  const LegacyScalar derived = legacy_reduce(k);
+  return legacy_scalar_equal(sk_spend, derived);
+}
+
+bool equation_8g_2_view_key(
   const LegacyScalar& sk_view,
   const LegacyScalar& sk_spend
 )

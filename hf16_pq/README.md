@@ -7,13 +7,15 @@ Migration PoC: done. Post-quantum payment protocol: WIP.
 Protection of seed phrase against a quantum adversary, by key derivation scheme (equation 8):
 - `ledger` with 24 words: at most 128 bits, PBKDF2-HMAC-SHA512 with 2048 rounds, used by Ledger hardware wallet
 - `trezor` with 24 words: at most 128 bits, PBKDF2-HMAC-SHA512 with 2048 rounds, used by Trezor hardware wallet
-- `trezor` with 33 words of Shamir backup: at most 128 bits, used by Trezor hardware wallet
-- `wallet2_electrum_hashed` with 25 words: at most 128 bits
+- `trezor` with 33 words of Shamir backup: at most 128 bits, HMAC-SHA512, used by Trezor hardware wallet
+- `wallet2_electrum_hashed` with 25 words: at most 128 bits, Keccak256
+- `cake` with 24 words: at most 128 bits, PBKDF2-HMAC-SHA512 with 2048 rounds, used by Cake wallet
 - `trezor` with 18 words: at most 108 bits, PBKDF2-HMAC-SHA512 with 2048 rounds, used by Trezor hardware wallet
 - `polyseed` with 16 words: at most 89 bits, PBKDF2-HMAC-SHA256 with 10000 rounds, used by Feather wallet, and by monero-wallet-cli and monero-wallet-rpc on master
 - `trezor` with 12 words: at most 76 bits, PBKDF2-HMAC-SHA512 with 2048 rounds, used by Trezor hardware wallet
-- `trezor` with 20 words of Shamir backup: at most 68 bits, used by Trezor hardware wallet
-- `mymonero` with 13 words: at most 64 bits, used by MyMonero wallet
+- `cake` with 12 words: at most 76 bits, PBKDF2-HMAC-SHA512 with 2048 rounds, used by Cake wallet
+- `trezor` with 20 words of Shamir backup: at most 68 bits, HMAC-SHA512, used by Trezor hardware wallet
+- `mymonero` with 13 words: at most 64 bits, Keccak256, used by MyMonero wallet
 - `wallet2_electrum` with 25 words: none, used by released monero-wallet-cli, monero-wallet-gui, monero-wallet-rpc, and on master with `--use-legacy-seed`
 
 TODO:
@@ -94,6 +96,9 @@ TODO:
    - 8f, `wallet2_electrum_hashed` (a hash between `seed_derived_bytes` and `sk_spend`):
      - 8f.1: `sk_spend = reduce(Keccak256(seed_derived_bytes))`, `seed_derived_bytes` is 32 bytes
      - 8f.2: `sk_view = reduce(Keccak256(sk_spend))`
+   - 8g, `cake` (a hash between `seed_derived_bytes` and `sk_spend`):
+     - 8g.1: `sk_spend = reduce(k)`, `k = first 32 bytes of HMAC-SHA512(c_par, compressed(k_par * G) ‖ 00000000) + k_par mod n`, `G` and `n` of secp256k1, the big-endian bytes of `k` read as little-endian, `seed_derived_bytes` is `k_par ‖ c_par`, 32 bytes each
+     - 8g.2: `sk_view = reduce(Keccak256(sk_spend))`
 9. Subaddress scalar, by `(major, minor)`:
    - 9a, `(major, minor) = (0, 0)`:
      - `m = 0`

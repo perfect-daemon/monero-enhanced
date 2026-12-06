@@ -169,7 +169,8 @@ enum class KeyDerivationScheme : std::uint8_t
   mymonero,
   trezor,
   polyseed,
-  wallet2_electrum_hashed
+  wallet2_electrum_hashed,
+  cake
 };
 
 // the same key image
@@ -353,6 +354,18 @@ bool equation_8f_1_spend_key(
 
 // 8f.2. Keys from seed_derived_bytes, scheme wallet2_electrum_hashed: sk_view = reduce(Keccak256(sk_spend))
 bool equation_8f_2_view_key(
+  const LegacyScalar& sk_view,
+  const LegacyScalar& sk_spend
+);
+
+// 8g.1. Keys from seed_derived_bytes, scheme cake: sk_spend = reduce(k), k = first 32 bytes of HMAC-SHA512(c_par, compressed(k_par * G) || 00000000) + k_par mod n, on secp256k1
+bool equation_8g_1_spend_key(
+  const LegacyScalar& sk_spend,
+  const LegacySeedDerived& seed_derived_bytes
+);
+
+// 8g.2. Keys from seed_derived_bytes, scheme cake: sk_view = reduce(Keccak256(sk_spend))
+bool equation_8g_2_view_key(
   const LegacyScalar& sk_view,
   const LegacyScalar& sk_spend
 );
@@ -649,6 +662,17 @@ inline bool MigrationProof::relation(
         return false;
       }
       if (!equation_8f_2_view_key(sk_view, sk_spend))
+      {
+        return false;
+      }
+    }
+    else if (scheme == KeyDerivationScheme::cake)
+    {
+      if (!equation_8g_1_spend_key(sk_spend, seed_derived_bytes))
+      {
+        return false;
+      }
+      if (!equation_8g_2_view_key(sk_view, sk_spend))
       {
         return false;
       }
@@ -1204,6 +1228,9 @@ inline bool rollback_migration_transactions(
    - 8f, `wallet2_electrum_hashed` (a hash between `seed_derived_bytes` and `sk_spend`):
      - 8f.1: `sk_spend = reduce(Keccak256(seed_derived_bytes))`, `seed_derived_bytes` is 32 bytes
      - 8f.2: `sk_view = reduce(Keccak256(sk_spend))`
+   - 8g, `cake` (a hash between `seed_derived_bytes` and `sk_spend`):
+     - 8g.1: `sk_spend = reduce(k)`, `k = first 32 bytes of HMAC-SHA512(c_par, compressed(k_par * G) ‖ 00000000) + k_par mod n`, `G` and `n` of secp256k1, the big-endian bytes of `k` read as little-endian, `seed_derived_bytes` is `k_par ‖ c_par`, 32 bytes each
+     - 8g.2: `sk_view = reduce(Keccak256(sk_spend))`
 9. Subaddress scalar, by `(major, minor)`:
    - 9a, `(major, minor) = (0, 0)`:
      - `m = 0`

@@ -12,9 +12,10 @@ endif()
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(SODIUM REQUIRED IMPORTED_TARGET libsodium)
 pkg_check_modules(LMDB REQUIRED IMPORTED_TARGET lmdb)
+pkg_check_modules(SECP256K1 REQUIRED IMPORTED_TARGET libsecp256k1)
 
 add_library(pq_hf16 OBJECT pq_hf16.cpp)
-target_link_libraries(pq_hf16 PRIVATE PkgConfig::SODIUM)
+target_link_libraries(pq_hf16 PRIVATE PkgConfig::SODIUM PkgConfig::SECP256K1)
 
 set(MONERO_SOURCE_DIR "" CACHE PATH "a checkout of monero")
 set(MONERO_COMMIT "61ab182d0aa871fe1992e874dba57b9dd0f7d8a0")
@@ -42,7 +43,7 @@ if(MONERO_SOURCE_DIR)
     ${MONERO_SOURCE_DIR}/src/crypto
     ${MONERO_SOURCE_DIR}/contrib/epee/include
   )
-  target_link_libraries(pq_hf16_monero PRIVATE PkgConfig::SODIUM)
+  target_link_libraries(pq_hf16_monero PRIVATE PkgConfig::SODIUM PkgConfig::SECP256K1)
 
   add_executable(wallet_seed
     wallet_seed.cpp
@@ -61,7 +62,7 @@ if(MONERO_SOURCE_DIR)
     ${MONERO_SOURCE_DIR}/external/easylogging++
   )
   target_compile_definitions(wallet_seed PRIVATE AUTO_INITIALIZE_EASYLOGGINGPP ELPP_THREAD_SAFE)
-  target_link_libraries(wallet_seed PRIVATE PkgConfig::SODIUM Boost::headers Threads::Threads)
+  target_link_libraries(wallet_seed PRIVATE PkgConfig::SODIUM PkgConfig::SECP256K1 Boost::headers Threads::Threads)
 endif()
 
 add_executable(legacy_state legacy_state.cpp)
